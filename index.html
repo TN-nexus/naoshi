@@ -234,7 +234,7 @@ const triesKey = q => `${TRY ? "naoshi.try" : "naoshi"}:${SID}:${q.id}`;   // �
 function triesUsed(q) { try { return +localStorage.getItem(triesKey(q)) || 0; } catch (e) { return 0; } }
 function useTry(q) { try { localStorage.setItem(triesKey(q), triesUsed(q) + 1); } catch (e) {} }
 function closed(q) {
-  addWork(`<div class="box hint"><div class="h">ここは紙で</div>見る場所を開いて紙で解いてから、もう一度 LINE で送ろう。${look(q)}${yoshiri(q)}</div>`);
+  addWork(`<div class="box hint"><div class="h">ここは紙で</div>見る場所を開いて紙で解いてから、スキャンしてホームで同じ教科をおそう。${look(q)}${yoshiri(q)}</div>`);
   showNext();
 }
 
@@ -617,7 +617,7 @@ function sujiForm(q, spec, op) {
 // 類題の印刷（11/11 パパ）。押すと Mac がプリンターで刷る
 function printBox() {
   if (!S || !S.ruidai) return "";
-  if (S.ruidai.printed) return `<div class="box ok"><div class="big">類題は印刷した</div>プリンターの紙で解いて、LINE で送ろう。分からないところは空けておいていい。</div>`;
+  if (S.ruidai.printed) return `<div class="box ok"><div class="big">類題は印刷した</div>プリンターの紙で解いて、スキャンしてホームで同じ教科をおそう。分からないところは空けておいていい。</div>`;
   return `<button class="print" id="prt">🖨 ${esc(S.ruidai.title)}を印刷する</button>`;
 }
 function bindPrint() {
