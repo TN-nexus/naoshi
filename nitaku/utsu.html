@@ -164,9 +164,15 @@ function start(subj,kai,how="cont"){
 const same=(old,d)=>old&&old.ids.split(",").sort().join()===d.blocks.map(b=>b.id).sort().join();
 function resume(d,ask){   // 途中の進みがあれば続きから。大問の順は、途中のセットの順に合わせる（サーバーは開くたびに、ヒントを使った大問を先に並べ直すので）
   const old=JSON.parse(localStorage.getItem(KEY(d))||"null");
+  if(!BUS&&same(old,d)&&old.skip&&old.skip.length){   // バスで出さなかった計算（utsu_bus.py の skip）: 家では、すでに通った区切りの分を出し直しに足す（これから来る区切りの分は fill で出る）。11/30
+    const bi=id=>{const o=old.ids.split(",");return o.indexOf(id.split("|")[0])},upto=(old.chunk+1)*d.chunk;
+    const pend=old.skip.filter(id=>!old.clean[id]&&bi(id)>-1&&bi(id)<upto&&!old.list.includes(id));
+    old.skip=[];
+    if(pend.length){if(old.done){old.done=false;old.phase="re";old.list=pend;old.pos=0;old.hintNow=[]}else old.carry=(old.carry||[]).concat(pend)}
+    localStorage.setItem(KEY(d),JSON.stringify(old))}
   if(!same(old,d)||old.done||!ask())return null;
   const o=old.ids.split(",");d.blocks.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id));return old}
-const fresh=d=>({set:d.set,ids:d.blocks.map(b=>b.id).join(),chunk:0,list:[],pos:0,phase:"main",clean:{},hintNow:[],carry:[],done:false});
+const fresh=d=>({set:d.set,ids:d.blocks.map(b=>b.id).join(),chunk:0,list:[],pos:0,phase:"main",clean:{},hintNow:[],carry:[],done:false,skip:(d.skip||[]).slice()});
 const use=i=>{MIX.cur=i;D=MIX.ds[i];S=MIX.ss[i];localStorage.setItem(MKEY(),i)};
 function startMix(kai,how="cont"){
   if(how==="new"){SUBJ.forEach(x=>localStorage.removeItem(KEY({教科:x,回:kai})));localStorage.removeItem("utsu."+(TRY?"try.":"")+"mix."+kai)}
