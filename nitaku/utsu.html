@@ -1,0 +1,359 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コアプラス</title>
+<!-- 打って出す（コア確認の新版。2026-11-18 パパ）。決まりは apps/core/utsu.py の先頭。データは /api/utsu/set、記録は /api/utsu/record -->
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#f4f4f1;color:#1a1a1a}
+.wrap{max-width:760px;margin:0 auto;padding:10px 14px 40px}
+.top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#555;padding:4px 2px}.top b{color:#111}
+.try{background:#fff3cd;border:1px solid #e0c060;border-radius:6px;padding:2px 8px;font-size:12px}
+.q{background:#fff;border-radius:10px;padding:10px;border:1px solid #ddd}.q img{max-width:100%;display:block;margin:0 auto}
+.subs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.subs span{font-size:14px;border:1px solid #ccc;border-radius:6px;padding:3px 9px;background:#fafafa;color:#777}
+.subs span.now{border:2px solid #1f6feb;color:#111;font-weight:700;background:#eef4ff}.subs span.open{color:#111;background:#e8f7ec;border-color:#8fd19e}
+.hint{margin-top:8px;border-radius:10px;padding:9px 11px;background:#fff8dc;border:1px solid #e3cf7a;font-size:16px;line-height:1.6}
+.hint b.lab{display:block;font-size:11px;color:#8a6d00;font-weight:700}
+.mask{font-size:30px;letter-spacing:.18em;font-weight:700;text-align:center;padding:4px 0}
+.scr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:4px 0}.scr span{background:#fff;border:1px solid #c9b458;border-radius:6px;padding:4px 9px;font-size:20px;font-weight:700}
+.dock{margin-top:10px;background:#fff;border-radius:10px;border:1px solid #ddd;padding:10px}
+.ask{font-weight:700;font-size:16px}.rule{font-size:12px;color:#777;margin:2px 0 6px}
+.unit{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;white-space:nowrap}
+#in{width:100%;font-size:26px;font-weight:700;text-align:center;padding:8px;border:2px solid #1f6feb;border-radius:8px;margin-top:4px}
+.cand{text-align:center;font-size:15px;min-height:24px;margin-top:4px}.cand b{font-size:18px}.cand .w{color:#b00020}
+button.c{width:100%;margin-top:8px;font-size:18px;font-weight:700;padding:11px;border:0;border-radius:8px;background:#1f6feb;color:#fff}
+button.c:disabled{background:#b9c7dc}button.s{font-size:16px;padding:12px 16px;border:1px solid #bbb;border-radius:8px;background:#fff;margin:4px 6px 4px 0}
+.log{margin-top:8px}.log .t{font-size:11px;color:#a33;font-weight:700;margin:0 2px 3px}
+.log .it{background:#fdeeee;border:1px solid #e6b3b3;border-radius:8px;padding:6px 10px;margin-bottom:5px;font-size:14px;line-height:1.5}
+.log .it b{color:#b00020}.log .it small{color:#555;display:block}
+.ok{background:#e8f7ec;border:1px solid #8fd19e;border-radius:10px;padding:12px;margin-top:10px;font-size:16px;line-height:1.7}.ok .big{font-size:26px;font-weight:700}
+.card{background:#fff;border:1px solid #ddd;border-radius:10px;padding:14px;margin-top:10px;line-height:1.8}
+.rt{font-size:12px;color:#666;margin:10px 2px 4px}.rows{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:10px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;align-items:flex-start}
+.row .l{flex:none;min-width:56px;font-weight:700;font-size:16px;padding-top:6px}.row .a{flex:1;min-width:0;font-size:17px;min-height:34px;padding-top:4px}
+.row.now{border:2px solid #1f6feb;background:#f5f9ff}.row.open{background:#eef7f1;border-color:#b9dcc4}.row.open .a{font-weight:700}
+.row.wait .a{border-bottom:1px dashed #bbb;margin-right:40%}.row.skip{background:#f1f1ee;color:#999}.row.skip .l{font-weight:400}.row.skip .a{font-size:13px}
+.bun{font-size:17px;line-height:1.9;margin-bottom:6px}.hole{display:inline-block;min-width:3em;text-align:center;border-bottom:2px solid #999;margin:0 2px;color:#999}.hole.now{border:2px solid #1f6feb;border-radius:6px;color:#1f6feb;font-weight:700}.hole.ok{color:#111;font-weight:700;border-bottom-color:#8fd19e}
+.syms{display:flex;flex-wrap:wrap;gap:8px}button.sym{font-size:20px;font-weight:700;padding:10px 20px;border:2px solid #1f6feb;border-radius:8px;background:#fff;color:#1f6feb}button.sym:disabled{border-color:#ddd;color:#bbb;text-decoration:line-through}
+.ln{margin-top:10px;padding-top:8px;border-top:1px solid #eee}.ln .st{font-size:13px;color:#555}button.s.go{background:#1f6feb;color:#fff;border-color:#1f6feb;font-weight:700}
+.row.ok1{background:#e8f7ec;border:2px solid #8fd19e}.row .big{font-size:22px;font-weight:700}.row .big small{font-size:13px;font-weight:400;color:#555}
+.row .unit #in{margin-top:0;font-size:22px;padding:6px;text-align:left}.row .unit button.c{width:auto;margin-top:0;padding:8px 18px;flex:none}.row.ok1 button.c{width:auto;padding:8px 22px}
+/* おぼえる → 予告 → 打って出す（11/20。理科だけ。合図 utsu_oboeru_on か URL の ?oboeru=1 のときだけ。つなぎの表 モック3 と同じ形） */
+body.ob{background:#f4f2ec;color:#1f2a30}body.ob .wrap{max-width:none;padding:0}
+.obh{background:#263238;color:#fff;height:42px;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:13px;white-space:nowrap}
+.obh b{margin-right:6px}.obh .stp{background:#455a64;border-radius:999px;padding:4px 11px;font-size:12.5px}.obh .stp.on{background:#ffb74d;color:#1f2a30;font-weight:700}
+.obh .ar{color:#90a4ae}.obh .sp{flex:1}.obh .try{color:#1a1a1a}
+.obn{display:flex;align-items:center;gap:6px 12px;padding:4px 14px;min-height:40px;font-size:15px}.obn .goal{font-weight:700;font-size:17px}.obn .pg{font-size:13px;color:#607d8b}.obn .sp{flex:1}
+.obn button{font-size:15px;padding:6px 18px;border-radius:999px;border:1px solid #263238;background:#263238;color:#fff;font-weight:700;cursor:pointer}
+.obs{display:flex;gap:14px;padding:0 14px;align-items:flex-start}
+.obs .im{flex:0 0 54%;background:#fff;border:1px solid #dfe3e6;border-radius:8px;padding:6px;display:flex;justify-content:center}.obs .im img{max-width:100%;display:block;object-fit:contain}
+.obs .tb{flex:1;min-width:0;overflow:auto;position:relative}
+.obs table{border-collapse:separate;border-spacing:0 5px;width:100%}
+.obs tr.r td{background:#fff;padding:5px 9px;font-size:15px;line-height:1.55;vertical-align:middle;border-top:1px solid #dfe3e6;border-bottom:1px solid #dfe3e6}
+.obs tr.r td.l{border-left:1px solid #dfe3e6;border-radius:8px 0 0 8px;width:62px;font-weight:700;color:#37474f;background:#eceff1;font-size:13px}
+.obs tr.r td.a{border-right:1px solid #dfe3e6;border-radius:0 8px 8px 0}
+.obs tr.focus td{background:#fffde7}.obs tr.focus td.l{background:#fff59d}.obs tr.dim td{opacity:.45}.obs tr.skip td{background:#f1f1ee;color:#999;font-size:12px}.obs tr.skip td.l{font-weight:400}
+.obs .kw{font-weight:700}.obs .pre{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;color:#c62828}
+.obs .blank{display:inline-block;min-width:3em;border-bottom:2px solid #e53935;color:transparent;user-select:none}.obs .blank.cur{background:#fff176}
+.obs .got{font-weight:700;color:#2e7d32}.obs .popw{background:#fff59d;border-radius:4px}
+#q{position:fixed;left:0;right:0;bottom:0;background:#f4f4f1;border-top:4px solid #ffb74d;padding:6px 24px 12px;z-index:4;max-height:50vh;overflow:auto;font-family:-apple-system,"Hiragino Sans",sans-serif;color:#1a1a1a}
+#q .u-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#555;padding:0 2px 4px}#q .u-top b{color:#111}
+#q .u-grid{display:flex;gap:14px;align-items:flex-start}
+#q .u-l{flex:1 1 55%;min-width:0;background:#f5f9ff;border:2px solid #1f6feb;border-radius:8px;padding:8px 12px}#q .u-l.ok{background:#e8f7ec;border-color:#8fd19e}
+#q .u-r{flex:1 1 45%;min-width:0}#q .u-r:empty{display:none}#q .u-r .hint:first-child,#q .u-r .log:first-child{margin-top:0}
+#q .bun{font-size:16px;line-height:1.8;margin-bottom:4px}
+#q .unit #in{flex:1;min-width:0;margin-top:0;font-size:22px;padding:6px;text-align:left}#q .unit button.c,#q button.c{width:auto;margin-top:0;padding:8px 18px;flex:none}#q .u-l.ok button.c{margin-top:6px}
+#q .big{font-size:22px;font-weight:700}#q .big small{font-size:13px;font-weight:400;color:#555}
+.dots i{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid #b0bec5;margin-left:6px;vertical-align:middle}.dots i.g{background:#2e7d32;border-color:#2e7d32}.dots i.c{background:#fff176;border-color:#f9a825}
+</style></head><body><div class="wrap" id="app"></div><script>
+// バスの版（11/30 パパ「1に戻す。コアプラスの問題画像を見る形で 5B14。スマホで進めた記録は家の版に引き継ぐ」）。
+// 公開の殻（tn-nexus.github.io/naoshi/nitaku/utsu.html）に ?s=<合言葉>&d=<中継> で開いたときだけ。中継が合言葉を確かめてから、その回のセット・問題の画像・記録の合言葉を返す（置くのは apps/nitaku/utsu_bus.py）。
+// 記録は nendai の log（mode utsu_bus）→ pull.py が 打つ詳細.csv に 場＝バス で写す。進み（S）は端末と中継（Bus.gs。鍵＝家と同じ utsu.<教科><回>）の両方に置き、家の版はメニューを開くとき中継の新しい方を取り込む（/api/utsu/bus）。
+// 家（/utsu）で開いたときは BUS＝null で、今までと同じ動き。
+const PQ0=new URLSearchParams(location.search), SID=(/^[0-9A-Za-z_-]{16,80}$/.test(PQ0.get("s")||"")?PQ0.get("s"):"");
+const BAPI=SID?`https://script.google.com/macros/s/${encodeURIComponent(PQ0.get("d")||"")}/exec`:"";
+let BUS=null, BUS_ERR="";
+if(SID){try{const x=new XMLHttpRequest();x.open("POST",BAPI,false);x.setRequestHeader("Content-Type","text/plain;charset=utf-8");
+  x.send(JSON.stringify({app:"naoshi",op:"session",args:{s:SID}}));const r=JSON.parse(x.responseText);if(r.error)BUS_ERR=r.error;else BUS=JSON.parse(r.items[0].text)}
+  catch(e){BUS_ERR="よみこめなかった。電波のあるところで、もう一度ひらいてね"}}
+const imgOf=id=>BUS?(BUS.img[id]||""):`/img/${id}_q.jpg`;
+const bls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let BDEV=bls.get("nendai.dev",null);if(!BDEV){BDEV="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);bls.set("nendai.dev",BDEV)}
+const bts=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0"),o=-d.getTimezoneOffset();return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${o>=0?"+":"-"}${p(Math.floor(Math.abs(o)/60))}:${p(Math.abs(o)%60)}`};
+const BQKEY="utsu.busq"+(/[?&]try=1/.test(location.search)?".try":"");
+let bflushing=false;
+async function bflush(){if(!BAPI||bflushing)return;bflushing=true;
+  try{for(;;){const q=bls.get(BQKEY,[]);if(!q.length)break;
+    const r=await fetch(BAPI,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",body:JSON.stringify({app:"nendai",op:"log",args:Object.assign({k:BUS.k||""},q[0])})});
+    if(!r.ok)break;const rj=await r.json().catch(()=>null);if(!rj||rj.ok===false)break;const q2=bls.get(BQKEY,[]);q2.shift();bls.set(BQKEY,q2)}}catch(e){}
+  bflushing=false}
+if(BUS){addEventListener("online",bflush);document.addEventListener("visibilitychange",()=>{if(!document.hidden)bflush()});setTimeout(bflush,500)}
+// 進みを中継へ（変わるたびに 1.5 秒後・画面を離れるときはすぐ）。失敗は黙って次の機会に
+const bdirty={};let bT=0;
+function bsend(){clearTimeout(bT);if(!BUS)return;Object.keys(bdirty).forEach(k=>{const st=localStorage.getItem(k);if(!st)return;const at=(JSON.parse(st).at)||0;
+  fetch(BAPI,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",keepalive:st.length<60000,body:JSON.stringify({app:"bus",op:"put",args:{s:SID,key:k,state:st,at}})})
+    .then(r=>r.json()).then(rj=>{if(rj&&rj.ok){const now=localStorage.getItem(k);if(now&&(JSON.parse(now).at||0)===at)delete bdirty[k]}}).catch(()=>{})})}
+if(BUS){document.addEventListener("visibilitychange",()=>{if(document.hidden)bsend()});addEventListener("pagehide",bsend);addEventListener("online",bsend)}
+function busApi(p,body){
+  if(p.startsWith("/api/utsu/info"))return Promise.resolve(JSON.parse(JSON.stringify(BUS.info)));
+  if(p.startsWith("/api/utsu/set")){const subj=new URLSearchParams(p.split("?")[1]).get("subj");return Promise.resolve(JSON.parse(JSON.stringify(BUS.sets[subj])))}
+  if(p.startsWith("/api/utsu/record")){const q=bls.get(BQKEY,[]);
+    q.push({dev:BDEV,ts:bts(),mode:/[?&]try=1/.test(location.search)?"utsu_bus_try":"utsu_bus",stage:D.教科,bundle:body.set,year:body.id,event:[body.how,body.stage,body.wrong].join("|"),aEra:body.typed,aYear:body.hit,ok:body.ok?1:0,sec:body.sec});
+    bls.set(BQKEY,q);bflush();return Promise.resolve({})}
+  return Promise.resolve({})}
+const Q=location.search, TRY=/[?&]try=1/.test(Q), $=id=>document.getElementById(id), $app=$("app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=x=>String(x).replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60)).replace(/[０-９．／]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).replace(/\s/g,"");
+const uq=a=>a.filter((v,i)=>a.indexOf(v)===i).join("・"), isNum=s=>s.種類==="数", isSym=s=>s.種類==="記号";
+// 文の穴（11/19）: 小問「③#1」。順不同の穴は、同じ小問でまだ入れていない語ならどれでも○（入れた語は S.fv に残す）
+const base=id=>id.split("#")[0], fvOf=x=>S&&S.fv&&S.fv[x.id];
+const full=s=>esc((s.前||"")+(s.順不同&&fvOf(s)?fvOf(s):s.表記.filter((v,i,a)=>a.indexOf(v)===i).join("・"))+(s.後||""));
+const need=s=>isNum(s)||isSym(s)?1:Math.min(2,...s.読み.map(y=>y.length));
+const api=BUS?busApi:(p,body)=>fetch(p+(p.includes("?")?Q.replace("?","&"):Q),body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:undefined).then(r=>r.json());
+let D=null,S=null,T=null;   // D＝セットの定義／S＝進み（保存する）／T＝いまの問の中の状態（保存しない）
+let MIX=null;               // 交互（11/19 パパ）: {kai,ds,ss,cur}。大問5つ＋その出し直しで1セット。1セットごとに教科を入れかえる。進みは教科ごとの S のまま（1教科だけのモードと共通）
+const SUBJ=["社会","理科"];
+// おぼえる（11/20 パパ「理科は『おぼえる』と『打って出す』で切り出せばいい」）。合図 ~/.temi-line/core/utsu_oboeru_on（/api/utsu/info の oboeru）か URL の ?oboeru=1 のときだけ。無ければ前の形のまま
+let OBF=/[?&]oboeru=1/.test(Q), OBV=null;   // OBV＝おぼえる・予告の画面 {b,step:"look"|"pre"}
+const obOn=()=>OBF&&D&&D.教科==="理科";
+const KEY=(d=D)=>"utsu."+(TRY?"try.":"")+d.教科+d.回, MKEY=()=>"utsu."+(TRY?"try.":"")+"mix."+MIX.kai;
+const save=()=>{S.at=Date.now();localStorage.setItem(KEY(),JSON.stringify(S));if(BUS&&!TRY){bdirty[KEY()]=1;clearTimeout(bT);bT=setTimeout(bsend,1500)}};   // at＝いつの進みか（バスと家の新しい方を選ぶ。11/30）
+const subOf=id=>{for(const b of D.blocks)for(const s of b.subs)if(s.id===id)return [b,s]};
+const pool=()=>D.blocks.flatMap(b=>b.subs), wordPool=()=>pool().filter(x=>!isNum(x)&&!isSym(x));
+const lab=(b,x)=>((new Set(b.subs.map(y=>y.問)).size>1?x.問:"")+(x.小問==="答え"?"":x.小問)||"この問").replace(/^答え#/,"#").replace(/#(\d+)$/,"（$1）");
+// 入れた語に数えるのは、いま画面で開いている穴だけ（出し直しでこれから出る穴の前の語は数えない。11/19）
+const usedBy=s=>s.順不同?pool().filter(x=>x!==s&&x.順不同&&base(x.id)===base(s.id)&&fvOf(x)&&!(S.list.indexOf(x.id)>S.pos)).map(fvOf):[];
+const ti=s=>{if(!s.順不同)return 0;const u=usedBy(s);return Math.max(0,s.表記.findIndex(v=>!u.includes(v)))};   // 順不同の穴のヒントは、まだ入れていない語で出す
+const hitIdx=(s,t)=>{const u=usedBy(s);return s.頭.findIndex((k,i)=>t.startsWith(k.k)&&(!k.exact||t===s.読み[i])&&!u.includes(s.表記[i]))};
+const hits=(s,t)=>hitIdx(s,t)>=0;          // t で1つに決まって s に当たる
+const pre=(s,t)=>s.読み.some(y=>y.startsWith(t));                                            // t はまだ s の頭の途中
+const total=()=>pool().length, left=()=>total()-Object.keys(S.clean).length;
+
+// 範囲の切り替え（11/29 夜。5A まで入れて回が40を超えたので、長いスクロールにせず 5B／5A を切り替えで出す。既定は 5B＝いまの組分けの範囲。選んだ側は端末に残す）
+const grpOf=k=>k.slice(0,2);
+function menu(){
+  if(BUS_ERR){$app.innerHTML=`<div class="card">${esc(BUS_ERR)}</div>`;return}
+  (BUS||TRY?Promise.resolve(null):api("/api/utsu/bus").catch(()=>null)).then(bs=>{   // 家: バスで進めた分（中継の進み）が新しければ、端末の進みに取り込む（11/30）
+    if(bs&&bs.states)Object.entries(bs.states).forEach(([k,v])=>{if(!v||!v.state)return;const loc=JSON.parse(localStorage.getItem(k)||"null");if(!loc||(loc.at||0)<(v.at||0))localStorage.setItem(k,v.state)});
+    return api("/api/utsu/info")}).then(info=>{
+    if(info.oboeru)OBF=true;document.body.classList.remove("ob");
+    const grps=[...new Set(info.parts.map(p=>grpOf(p.回)))].sort().reverse();
+    let g=localStorage.getItem("utsu.grp");if(!grps.includes(g))g=grps[0];
+    info.parts=info.parts.filter(p=>grpOf(p.回)===g);
+    const tabs=grps.length>1?`<div class="card">${grps.map(x=>`<button class="s${x===g?" go":""}" data-g="${x}">${x}</button>`).join("")}</div>`:"";
+    $app.innerHTML=`<div class="top"><b>コアプラス</b>${info.trial?'<span class="try">試し（記録は別）</span>':""}</div><div class="card"><b>やり方</b><br>問題を見て、答えの<b>頭の2文字</b>をひらがなで打つ（漢字に変えない）。<br>はずすと、ヒントが1つずつふえる。正しく打てるまで次へ進まない。<br>大問5つごとに、ヒントを使った問がヒントなしでもう一度出る。</div>`+tabs+
+      (info.mix?`<div class="card"><b>社会と理科を交互に</b>（大問5つと、その出し直しで1セット。1セットごとに教科が入れかわる。進みは1教科ずつのときと同じ）${[...new Set(info.parts.map(p=>p.回))].filter(k=>SUBJ.every(x=>info.parts.some(p=>p.教科===x&&p.回===k))).map(k=>{
+        const ps=SUBJ.map(x=>info.parts.find(p=>p.教科===x&&p.回===k)),go=ps.some(p=>live(p));
+        return `<div class="ln"><b>${SUBJ.join("と")}を交互に ${k}</b>　<span class="st">${ps.map(p=>p.教科+" "+status(p)).join("／")}</span><br>`+
+          (go?`<button class="s go" data-m="${k}" data-h="cont">つづきから</button><button class="s" data-m="${k}" data-h="new">最初から</button>`:`<button class="s go" data-m="${k}" data-h="new">始める</button>`)+`</div>`}).join("")}</div>`:"")+
+      `<div class="card"><b>1教科ずつ</b>${info.parts.map(p=>`<div class="ln"><b>${p.教科} ${p.回}</b>（${p.n}問）　<span class="st">${status(p)}</span><br>`+
+        (live(p)?`<button class="s go" data-s="${p.教科}" data-k="${p.回}" data-h="cont">つづきから</button><button class="s" data-s="${p.教科}" data-k="${p.回}" data-h="new">最初から</button>`:`<button class="s go" data-s="${p.教科}" data-k="${p.回}" data-h="new">始める</button>${p.前回のヒント?"　前回ヒントを使った "+p.前回のヒント+"問から":""}`)+`</div>`).join("")}</div>`;
+    $app.querySelectorAll("button.s[data-g]").forEach(b=>b.onclick=()=>{localStorage.setItem("utsu.grp",b.dataset.g);menu()});
+    $app.querySelectorAll("button.s:not([data-g])").forEach(b=>b.onclick=()=>b.dataset.m?startMix(b.dataset.m,b.dataset.h):start(b.dataset.s,b.dataset.k,b.dataset.h));
+  });
+}
+// メニューに出す進み（11/19 パパ: 1周目の進みは、1教科ずつでも交互でも同じものを使う。閉じて開き直しても、つづきから）
+const peekS=p=>JSON.parse(localStorage.getItem(KEY(p))||"null"), live=p=>{const o=peekS(p);return !!(o&&!o.done)};
+function status(p){const o=peekS(p);if(!o)return "まだ";if(o.done)return "おわった";
+  const c=Object.keys(o.clean).length;return `のこり ${Math.max(p.n-c,0)}問`+(o.phase==="re"?"（出し直しから）":"")}
+function start(subj,kai,how="cont"){
+  if(how==="new")localStorage.removeItem(KEY({教科:subj,回:kai}));
+  api(`/api/utsu/set?subj=${encodeURIComponent(subj)}&kai=${kai}`).then(d=>{
+    D=d;S=resume(d,()=>true);
+    if(!S){S=fresh(d);fill()}
+    next0();
+  });
+}
+const same=(old,d)=>old&&old.ids.split(",").sort().join()===d.blocks.map(b=>b.id).sort().join();
+function resume(d,ask){   // 途中の進みがあれば続きから。大問の順は、途中のセットの順に合わせる（サーバーは開くたびに、ヒントを使った大問を先に並べ直すので）
+  const old=JSON.parse(localStorage.getItem(KEY(d))||"null");
+  if(!same(old,d)||old.done||!ask())return null;
+  const o=old.ids.split(",");d.blocks.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id));return old}
+const fresh=d=>({set:d.set,ids:d.blocks.map(b=>b.id).join(),chunk:0,list:[],pos:0,phase:"main",clean:{},hintNow:[],carry:[],done:false});
+const use=i=>{MIX.cur=i;D=MIX.ds[i];S=MIX.ss[i];localStorage.setItem(MKEY(),i)};
+function startMix(kai,how="cont"){
+  if(how==="new"){SUBJ.forEach(x=>localStorage.removeItem(KEY({教科:x,回:kai})));localStorage.removeItem("utsu."+(TRY?"try.":"")+"mix."+kai)}
+  Promise.all(SUBJ.map(x=>api(`/api/utsu/set?subj=${encodeURIComponent(x)}&kai=${kai}`))).then(ds=>{
+    MIX={kai,ds,ss:ds.map(d=>resume(d,()=>true)),cur:0};
+    const live=MIX.ss.some(Boolean);
+    ds.forEach((d,i)=>{if(MIX.ss[i])return;
+      const old=JSON.parse(localStorage.getItem(KEY(d))||"null");
+      if(live&&same(old,d)&&old.done){MIX.ss[i]=old;return}   // 片方だけ終わっている途中 → 終わった教科はやり直さない
+      D=d;S=fresh(d);fill();save();MIX.ss[i]=S});
+    let c=+(localStorage.getItem(MKEY())||0);if(!MIX.ss[c]||MIX.ss[c].done)c=MIX.ss.findIndex(s=>!s.done);
+    use(c);next0();
+  });
+}
+function turn(){   // 交互: 1セット（大問5つ＋出し直し）がおわった → もう片方の教科へ。もう片方が全部おわっていれば、この教科をつづける
+  const a=D.教科,was=S.done,j=MIX.ss.findIndex((s,i)=>i!==MIX.cur&&!s.done);
+  if(j<0)return was?finMix():next0();
+  use(j);T=null;document.body.classList.remove("ob");
+  $app.innerHTML=`<div class="top"><b>${SUBJ.join("と")}を交互に ${MIX.kai}</b></div><div class="ok"><div class="big">${a} ${was?"ぜんぶおわり":"1セットおわり"}</div>つぎは <b>${D.教科}</b>（のこり ${left()}問）</div><button class="c" id="nx">${D.教科}へ（Enter）</button>`;
+  const nx=$("nx");nx.onclick=next0;nx.focus();
+}
+function finMix(){document.body.classList.remove("ob");$app.innerHTML=`<div class="top"><b>${SUBJ.join("と")} ${MIX.kai}</b></div><div class="ok"><div class="big">おわり</div>${SUBJ.join("も")}も、${MIX.ds.reduce((n,d)=>n+d.blocks.flatMap(b=>b.subs).length,0)}問ぜんぶ、ヒントなしで出せた。</div><button class="c" onclick="location.reload()">もどる</button>`}
+function fill(){   // いまの区切りの「初回」の列を作る
+  const bs=D.blocks.slice(S.chunk*D.chunk,(S.chunk+1)*D.chunk);
+  S.phase="main";S.list=bs.flatMap(b=>b.subs.map(s=>s.id));S.pos=0;S.hintNow=[];
+}
+function advance(){   // 1問おわった → 次の問・出し直し・次の区切り・おわり
+  S.pos++;S.tw=null;const c0=S.chunk;
+  if(S.pos>=S.list.length){
+    const last=(S.chunk+1)*D.chunk>=D.blocks.length;
+    if(S.phase==="main"){const re=[...S.carry,...S.hintNow];S.carry=[];if(re.length){S.phase="re";S.list=re;S.pos=0;S.hintNow=[]}else if(last)S.done=true;else{S.chunk++;fill()}}
+    else{   // 出し直しがおわった。ここでも外した問（hintNow）は次の区切りのおわりへ。最後の区切りなら、出るまで
+      if(last){if(S.hintNow.length){S.list=S.hintNow;S.pos=0;S.hintNow=[]}else S.done=true}
+      else{S.carry=S.hintNow;S.chunk++;fill()}
+    }
+  }
+  save();
+  if(MIX&&(S.done||S.chunk!==c0))return turn();
+  next0();
+}
+function next0(){
+  if(S.done)return fin();
+  const [b,s]=subOf(S.list[S.pos]);
+  const tw=S.tw&&S.tw.id===s.id?S.tw:null;   // 問の途中で閉じても、外した回数（ヒントの段）と「出せた」は残す
+  // おぼえる: 大問の頭に入るとき（初回の列だけ。出し直しには出さない）。前の日までに通した大問（b.通した）と、きょう この進みで通した大問（S.ob）はとばす
+  if(obOn()&&S.phase==="main"&&!tw&&b.subs[0].id===s.id&&!b.通した&&!(S.ob&&S.ob[b.id])){T=null;OBV={b,step:"look"};return renderOb()}
+  T={b,s,ty:"",wrong:tw?tw.wrong:[],scr:"",t0:Date.now(),done:!!(tw&&tw.done),msg:""};if(!T.done&&ladder().scr)shuffle();render();
+}
+function obNext(){   // おぼえる → 予告 → 打って出す
+  if(!OBV)return;if(OBV.step==="look"){OBV.step="pre";return renderOb()}
+  S.ob=S.ob||{};S.ob[OBV.b.id]=1;save();OBV=null;next0()}
+function fin(){document.body.classList.remove("ob");$app.innerHTML=`<div class="top"><b>${D.教科} ${D.回}</b></div><div class="ok"><div class="big">おわり</div>${total()}問ぜんぶ、ヒントなしで出せた。</div><button class="c" onclick="location.reload()">もどる</button>`}
+// ヒントの段: 0 問いだけ／説明（あれば）／伏字を1つずつ／ばらばら（終わらない）
+function ladder(){
+  // 段の並び: 説明（あれば）→ 理屈を1つずつ（あれば）→ 伏字を1つずつ → ばらばら。語で理屈のある問（理屈で決める問）は、伏字とばらばらを出さない。数はばらばらを出さない
+  const n=T.wrong.length,s=T.s,hy=[...s.表記[ti(s)]],L=hy.length,h=s.説明?1:0,st=s.理屈||[],k=Math.max(0,Math.min(st.length,n-h));
+  const noMask=isSym(s)||(st.length&&!isNum(s)),m=n-h-st.length;
+  const ord=[...new Set([Math.max(L-2,0),0,L-1,...hy.keys()])];
+  const open=noMask?0:Math.max(0,Math.min(L,m)),scr=!noMask&&!isNum(s)&&m>L;
+  return {n,hy,exp:n>=1&&h,steps:st.slice(0,k),open:ord.slice(0,open),L,scr,name:n===0?"なし":isSym(s)?"選び直し"+n:scr?"ばらばら":open?`伏字${open}`:k?`理屈${k}`:"説明"};
+}
+function shuffle(){const i0=ti(T.s),y=T.s.読み[i0],k=T.s.頭[i0].k;let a=[...y],s=y,i=0;
+  do{for(let j=a.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[a[j],a[r]]=[a[r],a[j]]}s=a.join("")}while(i++<30&&(s===y||s===T.scr||s.startsWith(k.slice(0,2))));T.scr=s}
+function bun(b,s){   // 答えの文。いまの穴は青、入れた穴は語、まだの穴は ◯◯
+  const re=S.phase==="re",sib=b.subs.filter(x=>base(x.id)===base(s.id));
+  return esc(s.文).replace(/［(\d+)］/g,(m,n)=>{const x=sib.find(y=>y.穴===n);if(!x)return m;
+    if(x===s)return T.done?`<span class="hole ok">${full(x)}</span>`:`<span class="hole now">？</span>`;
+    const shown=S.clean[x.id]||(!re&&S.list.indexOf(x.id)<S.pos&&S.list.includes(x.id))||(re&&S.list.indexOf(x.id)>-1&&S.list.indexOf(x.id)<S.pos);
+    return shown?`<span class="hole ok">${full(x)}</span>`:`<span class="hole">◯◯</span>`})}
+function render(){
+  if(obOn())return renderOb();
+  document.body.classList.remove("ob");
+  const {b,s}=T,g=ladder(),re=S.phase==="re",bi=D.blocks.indexOf(b)+1;
+  let h=`<div class="top"><span><b>${D.教科} ${D.回}</b>${MIX?"（交互）":""}　${re?"出し直し（ヒントなしで）":"大問 "+bi+"／"+D.blocks.length}</span><span>のこり <b>${left()}</b>${TRY?' <span class="try">試し</span>':""}</span></div>`;
+  // 問題の下に、答えの欄を小問ごとに縦に並べる（前のコア確認と同じ見え方。11/18 パパ）。いま答える欄だけ入力でき、ヒントと打った答えの履歴はその欄の中に出す
+  const hints=()=>{let x="";
+    (g.steps||[]).forEach((t,i)=>x+=`<div class="hint"><b class="lab">ヒント ${i+1}</b>${esc(t)}</div>`);
+    if(g.exp)x+=`<div class="hint"><b class="lab">ヒント</b>${esc(s.説明)}</div>`;
+    if(g.open.length)x+=`<div class="hint"><b class="lab">答えの字（${g.open.length<g.L?g.open.length+"つ開いた":"ぜんぶ開いた"}）</b><div class="mask">${g.hy.map((c,i)=>g.open.includes(i)?esc(c):"◯").join("")}</div></div>`;
+    if(g.scr)x+=`<div class="hint"><b class="lab">読みの字をばらばらに並べた。正しく並べて、頭から打つ</b><div class="scr">${[...T.scr].map(c=>`<span>${c}</span>`).join("")}</div></div>`;
+    return x};
+  const logs=()=>T.wrong.length?`<div class="log"><div class="t">これまでに打った答え（${T.wrong.length}回）</div>`+T.wrong.map((w,i)=>[w,i]).reverse().map(([w,i])=>
+    `<div class="it">${i+1}回目　<b>${esc(w.t)}</b>${w.words.length?" → "+w.words.map(x=>`<b>${esc(uq(x.表記))}</b><small>${x.説明?esc(x.表記[0])+"は、"+esc(x.説明):""}</small>`).join(""):(isNum(T.s)||isSym(T.s)||(T.s.理屈||[]).length?"":"<small>この字で始まる語は、この回の答えには無い</small>")}</div>`).join("")+`</div>`:"";
+  h+=`<div class="q"><img src="${imgOf(b.id)}" alt="問題"></div><div class="rt">答えの欄（青いわくが、いま答える所）</div><div class="rows">`+b.subs.map(x=>{
+    const lb=`<div class="l">${esc(lab(b,x))}</div>`;
+    const shown=S.clean[x.id]||(!re&&S.list.indexOf(x.id)<S.pos&&S.list.includes(x.id));
+    if(x===s&&T.done)return `<div class="row ok1">${lb}<div class="a">${s.文?`<div class="bun">${bun(b,s)}</div>`:""}<div class="big">○ ${full(s)}${isNum(s)||isSym(s)?"":` <small>${esc(s.順不同&&fvOf(s)?s.読み[s.表記.indexOf(fvOf(s))]:s.読み.join("・"))}</small>`}</div><div class="rule">${g.n===0?"ヒントなしで出せた":g.n+"回はずして出せた。あとで、ヒントなしでもう一度出る"}</div><button class="c" id="nx">次へ（Enter）</button></div></div>`;
+    if(x===s&&isSym(s))return `<div class="row now">${lb}<div class="a">${s.文?`<div class="bun">${bun(b,s)}</div>`:""}<div class="syms">${s.選択肢.map(v=>`<button class="sym" data-v="${esc(v)}"${T.wrong.some(w=>w.t===v)||usedBy(s).includes(v)?" disabled":""}>${esc(v)}</button>`).join("")}</div><div class="rule">${s.文?"青いわくの穴に入るものを選んで押す":"問題の図や文から選んで押す"}</div>${hints()}${logs()}</div></div>`;
+    if(x===s)return `<div class="row now">${lb}<div class="a">${s.文?`<div class="bun">${bun(b,s)}</div>`:""}<div class="unit">${esc(s.前||"")}<input id="in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${isNum(s)?"数字を打つ":"答えの頭の2文字（ひらがな）"}">${esc(s.後||"")}<button class="c" id="ok" disabled>決定</button></div>`+
+      `<div class="cand" id="cand"></div><div class="rule">${isNum(s)?"半角の数字を全部打って Enter":s.文?"青いわくの穴に入る語を、ひらがなのまま打って Enter（漢字に変えない）":"ひらがなのまま打って Enter（漢字に変えない）。先まで打ってもよい"}</div>${hints()}${logs()}</div></div>`;
+    return `<div class="row ${shown?"open":"wait"}">${lb}<div class="a">${shown?"○ "+full(x):""}</div></div>`}).join("")+
+    (b.他||[]).map(l=>`<div class="row skip"><div class="l">${esc(l)}</div><div class="a">ここでは出さない</div></div>`).join("")+`</div>`;
+  $app.innerHTML=h;
+  wire();
+}
+function wire(){   // いまの問の入力（前の形と おぼえる の形で共通）
+  if(T.done){const nx=$("nx");nx.onclick=advance;nx.focus();return}
+  if(isSym(T.s)){$app.querySelectorAll("button.sym").forEach(bt=>bt.onclick=()=>{T.ty=bt.dataset.v;decide()});return}
+  const inp=$("in");inp.value=T.ty;
+  const upd=()=>{T.ty=norm(inp.value);const t=T.ty,num=isNum(T.s),ng=t&&!(num?/^[0-9.\/]+$/:/^[ぁ-ゖー]+$/).test(t);let c="";
+    if(ng)c=`<span class="w">${num?"数字だけを打つ":"ひらがなのまま打つ"}</span>`;
+    else if(!num&&t.length>=2){const one=wordPool().filter(x=>hits(x,t)),many=wordPool().filter(x=>pre(x,t)&&!hits(x,t));
+      // 当たる語が1つに決まったときだけ語を出す。頭が同じ語がいくつもある間は、語を並べない（選ぶ形にしない。監査 11/18）
+      c=one.length?`打とうとしているのは <b>${esc(one[0].順不同?one[0].表記[Math.max(0,hitIdx(one[0],t))]:uq(one[0].表記))}</b>`:many.length>1?"同じ始まりの語がいくつかある。もう少し先まで打つ":many.length===1?`打とうとしているのは <b>${esc(uq(many[0].表記))}</b>`:""}
+    $("cand").innerHTML=T.msg&&!t?`<span class="w">${T.msg}</span>`:c;$("ok").disabled=ng||t.length<need(T.s)};
+  inp.oninput=upd;inp.addEventListener("compositionupdate",()=>setTimeout(upd,0));inp.addEventListener("compositionend",()=>setTimeout(upd,0));
+  inp.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){upd();if(!$("ok").disabled)decide()}};
+  $("ok").onclick=()=>{upd();decide()};upd();inp.focus();
+}
+function decide(){
+  const t=T.ty,s=T.s,num=isNum(s),sym=isSym(s);if(T.done||t.length<need(s))return;
+  const g=ladder(),sec=((Date.now()-T.t0)/1000).toFixed(1);T.t0=Date.now();
+  const hi=hitIdx(s,t),ok=hi>=0, others=num||sym?[]:wordPool().filter(x=>x!==s&&x.表記.join()!==s.表記.join());
+  if(!ok&&!num&&!sym){
+    const amb=wordPool().filter(x=>pre(x,t)&&!hits(x,t));
+    if(!others.some(x=>hits(x,t))&&amb.length>1){T.msg="同じ始まりの語がいくつかある。もう少し先まで打つ";T.ty=t;render();return}   // まだ1つに決まらない: 判定しない・記録しない
+  }
+  T.msg="";
+  const words=ok?[]:others.filter(x=>hits(x,t)).concat(others.filter(x=>pre(x,t)&&!hits(x,t))).slice(0,1);
+  api("/api/utsu/record",{set:S.set,id:s.id,typed:t,hit:ok?s.表記[0]:words.map(x=>x.表記[0]).join("・"),stage:g.name,wrong:g.n,ok,sec,how:S.phase==="re"?"出し直し":"初回"});
+  if(ok){T.done=true;if(s.順不同){S.fv=S.fv||{};S.fv[s.id]=s.表記[hi]}if(g.n===0)S.clean[s.id]=1;else if(!S.hintNow.includes(s.id))S.hintNow.push(s.id);S.tw={id:s.id,wrong:T.wrong,done:true};save()}
+  else{T.wrong.push({t,words:words.map(x=>({表記:x.表記,説明:x.説明||""}))});S.tw={id:s.id,wrong:T.wrong};save();if(ladder().scr)shuffle()}
+  T.ty="";render();
+}
+// ---- おぼえる の形（11/20）: 上に帯（おぼえる → 打って出す）、その下に1行（いまの段・つぎへ）、問題の画像と答えの欄を左右に。打って出すは同じ並びのまま穴が空き、入力は下に固定 ----
+const obAns=x=>{   // 穴に入る語。順不同の穴は、入れた語があればそれ、無ければ穴の番号の順に表記の順（utsu.py の lint と同じ当て方）
+  if(fvOf(x))return fvOf(x);if(!x.順不同)return x.表記.filter((v,i,a)=>a.indexOf(v)===i).join("・");
+  const sib=pool().filter(y=>y.順不同&&base(y.id)===base(x.id)).sort((a,b)=>+a.穴-+b.穴);return x.表記[sib.indexOf(x)]||x.表記[0]};
+function obCell(x,b,s,step){
+  const w=esc(obAns(x)),pre=esc(x.前||""),post=esc(x.後||"");
+  if(step==="look")return pre+`<span class="kw">${w}</span>`+post;
+  if(step==="pre")return pre+(S.list.includes(x.id)?`<span class="pre">${w}</span>`:`<span class="kw">${w}</span>`)+post;
+  const re=S.phase==="re",i=S.list.indexOf(x.id);
+  if(x===s)return pre+(T.done?`<span class="got popw">${w}</span>`:`<span class="blank cur">${w}</span>`)+post;
+  const shown=S.clean[x.id]||(!re&&i>-1&&i<S.pos)||(re&&i>-1&&i<S.pos);
+  return pre+(shown?`<span class="got">${w}</span>`:`<span class="blank">${w}</span>`)+post}
+function obTable(b,s,step){   // 答えの欄。文で答える小問（③#1・③#2…）は1行にまとめ、文の中の穴として見せる
+  const gs=[];b.subs.forEach(x=>{const k=base(x.id);let g=gs.find(g=>g.k===k);if(!g)gs.push(g={k,xs:[]});g.xs.push(x)});
+  return `<table>`+gs.map(g=>{const x0=g.xs[0],lb=esc(lab(b,Object.assign({},x0,{小問:base(x0.小問)})));
+    const a=x0.文?esc(x0.文).replace(/［(\d+)］/g,(m,n)=>{const x=g.xs.find(y=>y.穴===n);return x?obCell(x,b,s,step):m}):g.xs.map(x=>obCell(x,b,s,step)).join("・");
+    return `<tr class="r${step==="play"&&s&&g.xs.includes(s)?" focus":""}"><td class="l">${lb}</td><td class="a">${a}</td></tr>`}).join("")+
+    (b.他||[]).map(l=>`<tr class="r skip"><td class="l">${esc(l)}</td><td class="a">ここでは出さない</td></tr>`).join("")+`</table>`}
+function renderOb(){
+  document.body.classList.add("ob");
+  const step=OBV?OBV.step:"play",b=OBV?OBV.b:T.b,s=OBV?null:T.s,re=S.phase==="re",bi=D.blocks.indexOf(b)+1;
+  const head=`<div class="obh"><b>${D.教科} ${D.回}${MIX?"（交互）":""}</b><span class="stp${step==="look"?" on":""}">おぼえる</span><span class="ar">→</span><span class="stp${step==="look"?"":" on"}">打って出す</span><span class="sp"></span>${re?"出し直し（ヒントなしで）":"大問 "+bi+"／"+D.blocks.length}　のこり ${left()}${TRY?' <span class="try">試し</span>':""}</div>`;
+  const note=step==="look"?`<span class="goal">答えが入った形を見ておぼえる</span><span class="pg">このあと、同じ画面のまま答えが空く</span><span class="sp"></span><button id="obgo">つぎへ（Enter）</button>`
+    :step==="pre"?`<span class="goal">つぎに空くのは 赤い下線の所</span><span class="sp"></span><button id="obgo">つぎへ（空ける）</button>`
+    :`<span class="goal">打って出す</span><span class="pg">黄色の所に入る答えを、下で打つ</span>`;
+  let q="";
+  if(step==="play"){
+    const g=ladder(),lb=esc(lab(b,Object.assign({},s,{小問:base(s.小問)})));
+    const hints=()=>{let x="";
+      (g.steps||[]).forEach((t,i)=>x+=`<div class="hint"><b class="lab">ヒント ${i+1}</b>${esc(t)}</div>`);
+      if(g.exp)x+=`<div class="hint"><b class="lab">ヒント</b>${esc(s.説明)}</div>`;
+      if(g.open.length)x+=`<div class="hint"><b class="lab">答えの字（${g.open.length<g.L?g.open.length+"つ開いた":"ぜんぶ開いた"}）</b><div class="mask">${g.hy.map((c,i)=>g.open.includes(i)?esc(c):"◯").join("")}</div></div>`;
+      if(g.scr)x+=`<div class="hint"><b class="lab">読みの字をばらばらに並べた。正しく並べて、頭から打つ</b><div class="scr">${[...T.scr].map(c=>`<span>${c}</span>`).join("")}</div></div>`;
+      return x};
+    const logs=()=>T.wrong.length?`<div class="log"><div class="t">これまでに打った答え（${T.wrong.length}回）</div>`+T.wrong.map((w,i)=>[w,i]).reverse().map(([w,i])=>
+      `<div class="it">${i+1}回目　<b>${esc(w.t)}</b>${w.words.length?" → "+w.words.map(x=>`<b>${esc(uq(x.表記))}</b><small>${x.説明?esc(x.表記[0])+"は、"+esc(x.説明):""}</small>`).join(""):(isNum(s)||isSym(s)||(s.理屈||[]).length?"":"<small>この字で始まる語は、この回の答えには無い</small>")}</div>`).join("")+`</div>`:"";
+    const bun0=s.文?`<div class="bun">${bun(b,s)}</div>`:"";
+    let L,R="";
+    if(T.done)L=bun0+`<div class="big">○ ${full(s)}${isNum(s)||isSym(s)?"":` <small>${esc(s.順不同&&fvOf(s)?s.読み[s.表記.indexOf(fvOf(s))]:s.読み.join("・"))}</small>`}</div><div class="rule">${g.n===0?"ヒントなしで出せた":g.n+"回はずして出せた。あとで、ヒントなしでもう一度出る"}</div><button class="c" id="nx">次へ（Enter）</button>`;
+    else if(isSym(s)){L=bun0+`<div class="syms">${s.選択肢.map(v=>`<button class="sym" data-v="${esc(v)}"${T.wrong.some(w=>w.t===v)||usedBy(s).includes(v)?" disabled":""}>${esc(v)}</button>`).join("")}</div><div class="rule">${s.文?"青いわくの穴に入るものを選んで押す":"問題の図や文から選んで押す"}</div>`;R=hints()+logs()}
+    else{L=bun0+`<div class="unit">${esc(s.前||"")}<input id="in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${isNum(s)?"数字を打つ":"答えの頭の2文字（ひらがな）"}">${esc(s.後||"")}<button class="c" id="ok" disabled>決定</button></div>`+
+      `<div class="cand" id="cand"></div><div class="rule">${isNum(s)?"半角の数字を全部打って Enter":s.文?"青いわくの穴に入る語を、ひらがなのまま打って Enter（漢字に変えない）":"ひらがなのまま打って Enter（漢字に変えない）。先まで打ってもよい"}</div>`;R=hints()+logs()}
+    const dots=`<span class="dots">${b.subs.map(x=>`<i class="${x===s?(T.done?"g":"c"):S.clean[x.id]||(S.list.indexOf(x.id)>-1&&S.list.indexOf(x.id)<S.pos)?"g":""}"></i>`).join("")}</span>`;
+    q=`<div id="q"><div class="u-top"><span><b>${lb}</b>${re?"　出し直し（ヒントなしで）":""}</span>${dots}</div><div class="u-grid"><div class="u-l${T.done?" ok":""}">${L}</div><div class="u-r">${R}</div></div></div>`;
+  }
+  $app.innerHTML=head+`<div class="obn">${note}</div><div class="obs"><div class="im"><img src="${imgOf(b.id)}" alt="問題"></div><div class="tb">${obTable(b,s,step)}</div></div>`+q;
+  const im=$app.querySelector(".obs img"),tb=$app.querySelector(".obs .tb"),nb=$app.querySelector(".obn"),qq=$("q");   // 1画面に収める（画像と答えの欄の高さを、上の帯と下の入力の残りに合わせる）
+  const fit=()=>{if(!im.isConnected)return;const h=innerHeight-42-nb.offsetHeight-(qq?qq.offsetHeight:0)-12;im.style.maxHeight=Math.max(160,h-14)+"px";tb.style.maxHeight=Math.max(160,h)+"px";
+    const fr=tb.querySelector("tr.focus");if(fr&&fr.offsetTop+fr.offsetHeight>tb.scrollTop+tb.clientHeight)tb.scrollTop=fr.offsetTop+fr.offsetHeight-tb.clientHeight+6};   // いま空いている行を見える所に
+  fit();im.onload=fit;
+  if(OBV){const go=$("obgo");go.onclick=obNext;go.focus();return}
+  wire();
+}
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&OBV&&document.activeElement!==$("obgo")){e.preventDefault();obNext();return}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&T&&T.done&&document.activeElement!==$("nx")){e.preventDefault();advance()}});
+// 点検用（#auto=社会,5B11,1 → 初回は各問1回外してから正解、出し直しは正解。最後まで自動で回す）
+// #auto=交互,5B12,1,,40 → 40手で止める。#cont=交互,5B12,0 → 進みを消さずに続きから（途中でやめて開き直したときの点検）
+const AUTO=(decodeURIComponent(location.hash).match(/^#(?:auto|cont)=(.+)$/)||[])[1];
+if(AUTO){const [subj,kai,nw,peek,lim]=AUTO.split(",");if(location.hash.startsWith("#auto"))localStorage.clear();
+  const run=()=>{if(!S)return setTimeout(run,50);let guard=0;
+    if(peek){peek.split("/").forEach(t=>{if(t==="OB")return obNext();if(t==="NEXT")return advance();T.ty=t;decide()});return}   // #auto=社会,5B11,0,とく/てん → 最初の問でその字を打った所で止める（画面の点検）
+    while(!(MIX?MIX.ss.every(x=>x.done):S.done)&&guard++<(+lim||5000)){if(OBV){obNext();continue}if(!T){next0();continue}if(T.done){advance();continue}
+    const want=S.phase==="main"&&T.wrong.length<+nw;const u=usedBy(T.s),i=Math.max(0,T.s.表記.findIndex(h=>!u.includes(h)));T.ty=want?(isSym(T.s)?T.s.選択肢.find(v=>v!==T.s.読み[0]):"んん"):(T.s.頭[i].exact?T.s.読み[i]:T.s.頭[i].k);decide()}
+    document.title="AUTO done="+(MIX?MIX.ss.every(x=>x.done):S.done)+" left="+left()+" now="+D.教科+" chunk="+S.chunk+" "+S.phase+" pos="+S.pos+(MIX?" 各="+MIX.ss.map(x=>Object.keys(x.clean).length).join("/"):"")};
+  subj==="交互"?startMix(kai):start(subj,kai);run()}else menu();
+</script></body></html>

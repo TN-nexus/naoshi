@@ -46,6 +46,13 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-s
 .cj span{display:inline-block;background:#ffe082;border-radius:999px;padding:3px 10px;font-weight:700}
 .cj span.fx{background:#eceff1;color:#546e7a;font-weight:400}
 .gap{height:6px}
+.pane.ord{overflow:auto}
+.oslot{font-size:13px;font-weight:700;color:#6d5a00;margin:8px 2px 6px}
+.oslot .ong{margin-left:10px;color:#c62828;font-weight:700}
+.ocards{display:flex;flex-direction:column;gap:8px}
+.ocard{display:block;width:100%;min-height:46px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:700;text-align:left}
+.ocard:active{transform:scale(.99)}
+.ocard.hint{border-color:#c62828;box-shadow:0 0 0 2px #c62828 inset;background:#fff5f5}
 .brk{border-top:3px double #b0bec5;margin:7px 0}
 .pane.t1 .fr{padding:3px 7px}.pane.t1 .fr .tx{font-size:13.5px;line-height:1.42}.pane.t1 .cj{margin:2px 0 2px 74px}.pane.t1 .cj span{padding:2px 9px}
 .pane.t1 td{font-size:12.5px;padding:3px 4px;line-height:1.35}
@@ -165,7 +172,7 @@ if (SID) {
 const GAP = 2;
 function hira(s) { return String(s || "").replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); }
 function norm(v) { return hira(String(v || "").normalize("NFKC").toLowerCase()).replace(/[\s　]/g, ""); }
-function sig(K) { return K.bin + "#" + K.chunks.map(c => c.id + ":" + c.holes.join(",")).join(";"); }
+function sig(K) { return K.bin + "#" + K.chunks.map(c => c.id + ":" + c.holes.join(",") + (hasOrd(c) ? "~" + c.ord.join(".") : "")).join(";"); }
 // 2回目の便（K.see === false。waku_build.py --round2。日を空けてヒントなしで出せるか）: 見ておぼえるを出さず、まとまりの始まりからいきなり伏せて打つ
 function newState(K) { const S = { v: 1, sig: sig(K), ci: 0, ph: "look", queue: [], qi: 0, cur: null, cnt: {}, res: {}, carry: [], last: null }; noLook(S, K); return S; }
 // まとまりごとの see（2回目の便で、1回目に載せなかったまとまりは see=true＝初めてなので見ておぼえるあり）が便の see より先
@@ -186,7 +193,7 @@ function judge(K, hid, v) {
 function chunk(S, K) { return K.chunks[S.ci] || null; }
 function startType(S, K) {
   const c = chunk(S, K); if (!c || S.ph !== "look") return false;
-  S.queue = c.holes.map(h => ({ h, r: 0 }));
+  S.ord = null; S.queue = c.holes.map(h => ({ h, r: 0 }));
   for (const it of S.carry) S.queue.splice(Math.min(GAP, S.queue.length), 0, it);
   S.carry = []; S.qi = 0; S.cur = null; S.ph = "type";
   return true;
@@ -231,8 +238,39 @@ function advance(S, K) {
     if (j > 0) { S.queue[S.qi] = S.queue[j]; S.queue[j] = nx; }
     else if (S.ci + 1 < K.chunks.length) S.carry.push(S.queue.splice(S.qi, 1)[0]);
   }
-  if (S.qi >= S.queue.length) { S.ci++; S.ph = S.ci < K.chunks.length ? "look" : "end"; S.queue = []; S.qi = 0; noLook(S, K); }
+  if (S.qi >= S.queue.length) { if (!startOrder(S, K)) nextChunk(S, K); }
 }
+function nextChunk(S, K) { S.ci++; S.ph = S.ci < K.chunks.length ? "look" : "end"; S.queue = []; S.qi = 0; S.ord = null; noLook(S, K); }
+// つなぐ（2026-11-23 夜3 パパ合意。まとまりに ord＝流れの行の並び があるときだけ。waku_build.py --tsunagu）:
+//   そのまとまりを打ち終えたあと（出来事の名前はもう出ているので、答えを先に見せない）、年号なしの札を起きた順にタップ（最後の1枚は自動で置く）。
+//   外したら置かない。ヒントは打つ穴と同じ向き（夕2）: 1回目＝表をもう一度見せる（K.hint===true のとき）→ 同じ場所で2回目＝正しい札に印。正しい札を自分で押すまで進まない。
+//   札の並びは便の日とまとまりで決まる（開き直しても同じ）。記録はまとまりごとに1行（外した数。束 枠_<回>|<まとまり>|つなぐ）
+function hasOrd(c) { return !!(c && Array.isArray(c.ord) && c.ord.length >= 2); }
+function seedOf(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function shuffle(a, sd) {
+  const o = a.slice(); let x = sd >>> 0 || 1;
+  for (let i = o.length - 1; i > 0; i--) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; const j = x % (i + 1); [o[i], o[j]] = [o[j], o[i]]; }
+  if (o.length > 1 && o.every((v, i) => v === a[i])) o.push(o.shift());   // 正しい順のままでは出さない
+  return o;
+}
+function startOrder(S, K) {
+  const c = chunk(S, K); if (!hasOrd(c)) return false;
+  S.ph = "order"; S.cur = null; S.queue = []; S.qi = 0;
+  S.ord = { cards: shuffle(c.ord, seedOf(K.bin + "|" + c.id)), pos: 0, m: 0, miss: 0, log: [], see: false };
+  return true;
+}
+// 札を押す → {res: ok/ng, done, m, want}。ok で1枚置く（のこり1枚になったら それも置いて done）
+function pickOrder(S, K, row) {
+  const c = chunk(S, K), o = S.ord; if (S.ph !== "order" || !o || o.see || o.pos >= c.ord.length) return null;
+  const want = c.ord[o.pos];
+  if (row === want) { o.pos++; o.m = 0; if (o.pos >= c.ord.length - 1) o.pos = c.ord.length; return { res: "ok", done: o.pos >= c.ord.length }; }
+  o.m++; o.miss++; o.log.push([o.pos, row]);
+  if (o.m === 1 && K.hint === true) o.see = true;
+  return { res: "ng", m: o.m, want };
+}
+function ordReveal(S, K) { const o = S.ord; return !!o && o.m >= (K.hint === true ? 2 : 1); }
+function unseeOrder(S) { if (!S.ord || !S.ord.see) return false; S.ord.see = false; return true; }
+function endOrder(S, K) { if (S.ph !== "order" || !S.ord || S.ord.pos < chunk(S, K).ord.length) return false; nextChunk(S, K); return true; }
 // きょう出せた所＝最初に○、か もう1回で○
 function tally(S, K) {
   const all = K.chunks.flatMap(c => c.holes), got = all.filter(h => S.res[h] && (S.res[h].first === true || S.res[h].re === true));
@@ -247,7 +285,7 @@ function pickState(local, remote, sg) {
   if (okR && (!okL || (remote.at || 0) > (local.at || 0))) return remote;
   return okL ? local : null;
 }
-if (typeof module !== "undefined") module.exports = { GAP, norm, judge, newState, startType, current, submit, advance, tally, isEnd, sig, stamp, pickState, unsee, fuseji, stageTag };
+if (typeof module !== "undefined") module.exports = { GAP, norm, judge, newState, startType, current, submit, advance, tally, isEnd, sig, stamp, pickState, unsee, fuseji, stageTag, hasOrd, shuffle, startOrder, pickOrder, ordReveal, unseeOrder, endOrder };
 // CORE-END
 </script>
 <script>
@@ -439,6 +477,7 @@ function render() {
   if (onTop) { QV = null; return drawHome(false); }
   if (isEnd(S)) { QV = null; return drawHome(true); }
   if (S.ph === "look") { QV = null; return drawLook(chunk(S, K)); }
+  if (S.ph === "order") { QV = null; return drawOrder(chunk(S, K)); }
   if (S.cur && S.cur.phase === "see") { QV = null; return drawLook(K.chunks.find(x => x.holes.includes(S.cur.k)) || chunk(S, K), true); }   // 1つ目のヒント
   drawType();
 }
@@ -493,6 +532,41 @@ function drawLook(c, see) {
   document.getElementById("go").onclick = see
     ? () => { unsee(S); t0 = Date.now(); flash = ""; note = ""; render(); if (QV) wake(); }
     : () => { startType(S, K); t0 = Date.now(); flash = ""; note = ""; render(); if (QV) wake(); };
+}
+// つなぐ: 置いた行（年号とつなぎの言葉は置いたあとに出る）→ つぎの空き → 札。外した1回目は表を見せ直す（S.ord.see）
+function recOrder(c) {
+  const F = K.flow, o = S.ord;
+  log({ stage: c.s, bundle: `枠_${K.kai}|${c.id}|つなぐ`, year: String(c.ord.length), event: c.ord.map(i => F[i].nm).join(" → ").slice(0, 300),
+        aEra: o.log.map(([p, r]) => `${p + 1}番目に ${F[r].nm}`).join("／").slice(0, 300), aYear: String(o.miss), ok: o.miss === 0 ? 1 : 0, sec: sec() });
+}
+function drawOrder(c) {
+  const F = K.flow, o = S.ord, N = c.ord.length, done = o.pos >= N;
+  const pos = `${S.ci + 1}／${K.chunks.length}`;
+  if (o.see) {
+    $app.innerHTML = bar(c, pos) + `<div class="pane look see" id="pane"><div class="phase seeh"><b>× もう一度見る</b>　出来事の順とつながりを見て、もどる</div>${body(c, "look")}</div>` +
+      `<div class="homedock"><button class="act" id="go">つなぐにもどる</button></div>`;
+    bindMenu();
+    const p = document.getElementById("pane"); for (const t of ["t1", "t2", "t3"]) if (p.scrollHeight > p.clientHeight + 1) p.classList.add(t);
+    document.getElementById("go").onclick = () => { unseeOrder(S); note = ""; render(); };
+    return;
+  }
+  const reveal = ordReveal(S, K), want = c.ord[o.pos];
+  let h = done ? `<div class="phase"><b>つながった！</b>　${o.miss ? `外した ${o.miss}回` : "1回も外さなかった"}</div>`
+               : `<div class="phase"><b>つなぐ</b>　年号なし。起きた順に、つぎに来る出来事を押す（${o.pos}／${N}）</div>`;
+  c.ord.slice(0, o.pos).forEach((i, n) => { h += (n ? joint(F[i], false) : "") + `<div class="fr"><div class="yr">${esc(F[i].y)}</div><div class="bd"><div class="nm">${esc(F[i].nm)}</div></div></div>`; });
+  if (!done) {
+    h += `<div class="oslot">${o.pos ? "⤵ つぎは？" : "いちばん はじめは？"}${note ? `<span class="ong">${esc(note)}</span>` : ""}</div><div class="ocards">` +
+      o.cards.filter(i => !c.ord.slice(0, o.pos).includes(i)).map(i => `<button class="ocard${reveal && i === want ? " hint" : ""}" data-r="${i}">${esc(F[i].nm)}</button>`).join("") + `</div>`;
+  }
+  $app.innerHTML = bar(c, pos) + `<div class="pane ord" id="pane">${h}</div>` + (done ? `<div class="homedock"><button class="act" id="go">つぎへ</button></div>` : "");
+  bindMenu();
+  if (done) { document.getElementById("go").onclick = () => { endOrder(S, K); t0 = Date.now(); flash = ""; note = ""; render(); if (QV) wake(); }; return; }
+  for (const b of document.querySelectorAll(".ocard")) b.onclick = () => {
+    const r = pickOrder(S, K, Number(b.dataset.r)); if (!r) return;
+    note = r.res === "ok" ? "" : ordReveal(S, K) ? "ちがう。印のついた札を押す" : "ちがう。前の出来事から、どうつながる？";
+    if (r.done) recOrder(c);
+    render();
+  };
 }
 // 見せ直しの印を欄の中に（欄の中だけ動かす。画面の scrollTo はしない）
 function fitMiss() {
