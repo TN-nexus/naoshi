@@ -71,7 +71,8 @@ table{border-collapse:collapse;font-size:13px;width:100%} td,th{border:1px solid
 const OPS = ["add", "sub", "mul", "div"];   // 山本塾の4種目（11/17）
 // 11/24 朝3（パパ）: 計算の論点を4本ずつ回す。クリアした論点は消え、ORDER の次の論点が入る（ひき算・かけ算はクリア済みで外した）。
 // ORDER＝娘の落ち方と大目的（組分けの大問1）で並べた順。新しい論点は計算くらぶ「計算力の土台」の形で端末が作る
-const ORDER = ["add", "div", "fmd", "finv", "dsx", "mixas"];   // dsx＝÷小数（組分け06 大問1 の型。土台08 の小数→分数を1段目に含む）
+// 12/1 夕（パパ・てみー「分数の暗算は難しすぎる」）: 分数で答える論点（fmd・finv・dsx・mixas）を外した。作る仕組みは残す
+const ORDER = ["add", "div"];
 const ACTIVE_N = 4;
 const TRACKS = OPS.concat(["fmd", "finv", "dsx", "mixas", "d2f"]);
 const OPN = { add: "たし算", sub: "ひき算", mul: "かけ算", div: "わり算", fmd: "分数のかけ・わり算", finv: "分数の逆算", mixas: "帯分数のたし・ひき算", d2f: "小数から分数", dsx: "小数と分数のかけ・わり算" };
@@ -356,7 +357,7 @@ function ensure(S) {
   return S;
 }
 // いま回す論点（ORDER の順にクリアしていない先頭から ACTIVE_N 本）
-function active(S) { ensure(S); return ORDER.filter(o => !S.cleared[o]).slice(0, ACTIVE_N); }
+function active(S) { ensure(S); if (S.set && !ORDER.includes(S.set.op)) { S.set = null; S.p = null; } return ORDER.filter(o => !S.cleared[o]).slice(0, ACTIVE_N); }
 // 出さない段: 部品（11/17 夕3）と 3箱（11/24 昼 パパ「3箱の段もやめる」）。番号は本のまま飛ばす
 function skipLv(op, l) { const f = LV[op][l] && LV[op][l].f; return f === "part" || f === "mid"; }
 function nextLv(op, lv) { let l = lv + 1; while (l < MAX[op] && skipLv(op, l)) l++; return Math.min(l, MAX[op]); }
