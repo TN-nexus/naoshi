@@ -69,7 +69,7 @@ table{border-collapse:collapse;font-size:13px;width:100%} td,th{border:1px solid
 <script>
 // CORE-BEGIN（純粋関数。node で new Function に入れて単体を回せる）
 const OPS = ["add", "sub", "mul", "div"];   // 山本塾の4種目（11/17）
-// 11/24 朝3（パパ）: 計算の論点を4本ずつ回す。クリアした論点は消え、ORDER の次の論点が入る（ひき算・かけ算はクリア済みで外した）。
+// 11/24 朝3（パパ）: 計算の論点を4本ずつ回す（12/2 に分数を外し、いまは2本）。クリアした論点は消え、ORDER の次の論点が入る（ひき算・かけ算はクリア済みで外した）。
 // ORDER＝娘の落ち方と大目的（組分けの大問1）で並べた順。新しい論点は計算くらぶ「計算力の土台」の形で端末が作る
 // 12/1 夕（パパ・てみー「分数の暗算は難しすぎる」）: 分数で答える論点（fmd・finv・dsx・mixas）を外した。作る仕組みは残す
 const ORDER = ["add", "div"];
@@ -466,11 +466,15 @@ ensure(S);
 const save = () => ls.set(SKEY, S);
 // 試しで娘と同じ所から（?try=1&now=1）: 新しい試しの状態を、ひき算・かけ算クリア・たし算10・わり算8 から始める（パパの確かめ用。記録は送らない）
 if (TRY && params.get("now") === "1" && S.phase === "new") { Object.assign(S, { phase: "run", opi: 2 }); S.cur.add = 10; S.cur.div = 8; S.cleared = { sub: true, mul: true }; save(); }
-// 送り直し（?r=<印>&rd=add,sub）: 印が前と違うとき1回だけ、rd の種目をしらべ直す（ほかの種目の現在地は残す）
-const R = params.get("r") || "", RD = (params.get("rd") || "").split(",").filter(o => OPS.includes(o));
-if (R && S.r !== R) {
+// 送り直し（?rv=<印>&rd=add,sub）: その印をはじめて開いたとき1回だけ、rd の種目をしらべ直す（ほかの種目の現在地は残す）
+// 12/4（パパ「なんで診断から始まってるのか」）: 古い r の印は、前に開いた印を1つしか覚えず、LINE の古いリンクを開き直すたびに診断に戻っていた。
+// 娘の端末では古い r を読まない（試しだけ読む）。新しい送り直しは rv で、開いた印を全部覚えて二度としらべ直さない
+const R = (TRY ? params.get("r") : params.get("rv")) || "", RD = (params.get("rd") || "").split(",").filter(o => OPS.includes(o));
+if (!Array.isArray(S.rs)) S.rs = S.r ? [S.r] : [];
+if (R && S.r !== R && !S.rs.includes(R)) {
   if (TRY) S = ensure(newState());   // 試しは、印が変わったら最初から（パパが新しい版を頭から見られるように）
-  S.r = R;
+  if (!Array.isArray(S.rs)) S.rs = [];
+  S.r = R; S.rs.push(R);
   for (const kv of (params.get("cur") || "").split(",")) {   // cur=div:6,mul:6 ＝その種目の現在地を置き直す（印が変わったとき1回だけ）
     const [o, v] = kv.split(":"), n = parseInt(v, 10);
     if (TRACKS.includes(o) && n >= 1 && n <= MAX[o] && S.phase !== "new") { S.cur[o] = n; S.last[o] = null; ensure(S); S.fail[o] = 0; S.cleared[o] = false; S.note[o] = ""; if (S.set && S.set.op === o) { S.set = null; S.p = null; } }
