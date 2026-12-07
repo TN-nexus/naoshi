@@ -108,7 +108,7 @@ const full=s=>esc((s.前||"")+(s.順不同&&fvOf(s)?fvOf(s):s.表記.filter((v,i
 const need=s=>isNum(s)||isSym(s)?1:Math.min(2,...s.読み.map(y=>y.length));
 const api=BUS?busApi:(p,body)=>fetch(p+(p.includes("?")?Q.replace("?","&"):Q),body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:undefined).then(r=>r.json());
 let D=null,S=null,T=null;   // D＝セットの定義／S＝進み（保存する）／T＝いまの問の中の状態（保存しない）
-let MIX=null;               // 交互（11/19 パパ）: {kai,ds,ss,cur}。大問5つ＋その出し直しで1セット。1セットごとに教科を入れかえる。進みは教科ごとの S のまま（1教科だけのモードと共通）
+let MIX=null;               // 交互（11/19 パパ）: {kai,ds,ss,cur}。大問3つ＋その出し直しで1セット。1セットごとに教科を入れかえる。進みは教科ごとの S のまま（1教科だけのモードと共通）
 const SUBJ=["社会","理科"];
 // おぼえる（11/20 パパ「理科は『おぼえる』と『打って出す』で切り出せばいい」）。合図 ~/.temi-line/core/utsu_oboeru_on（/api/utsu/info の oboeru）か URL の ?oboeru=1 のときだけ。無ければ前の形のまま
 let OBF=/[?&]oboeru=1/.test(Q), OBV=null;   // OBV＝おぼえる・予告の画面 {b,step:"look"|"pre"}
@@ -138,12 +138,12 @@ function menu(){
     let g=localStorage.getItem("utsu.grp");if(!grps.includes(g))g=grps[0];
     info.parts=info.parts.filter(p=>grpOf(p.回)===g);
     const tabs=grps.length>1?`<div class="card">${grps.map(x=>`<button class="s${x===g?" go":""}" data-g="${x}">${x}</button>`).join("")}</div>`:"";
-    $app.innerHTML=`<div class="top"><b>コアプラス</b>${info.trial?'<span class="try">試し（記録は別）</span>':""}</div><div class="card"><b>やり方</b><br>問題を見て、答えの<b>頭の2文字</b>をひらがなで打つ（漢字に変えない）。<br>はずすと、ヒントが1つずつふえる。正しく打てるまで次へ進まない。<br>大問5つごとに、ヒントを使った問がヒントなしでもう一度出る。</div>`+tabs+
-      (info.mix?`<div class="card"><b>社会と理科を交互に</b>（大問5つと、その出し直しで1セット。1セットごとに教科が入れかわる。進みは1教科ずつのときと同じ）${[...new Set(info.parts.map(p=>p.回))].filter(k=>SUBJ.every(x=>info.parts.some(p=>p.教科===x&&p.回===k))).map(k=>{
+    $app.innerHTML=`<div class="top"><b>コアプラス</b>${info.trial?'<span class="try">試し（記録は別）</span>':""}</div><div class="card"><b>やり方</b><br>問題を見て、答えの<b>頭の2文字</b>をひらがなで打つ（漢字に変えない）。<br>はずすと、ヒントが1つずつふえる。正しく打てるまで次へ進まない。<br>大問3つごとに、ヒントを使った問がヒントなしでもう一度出る。</div>`+tabs+
+      (info.mix?`<div class="card"><b>社会と理科を交互に</b>（大問3つと、その出し直しで1セット。1セットごとに教科が入れかわる。進みは1教科ずつのときと同じ）${[...new Set(info.parts.map(p=>p.回))].filter(k=>SUBJ.every(x=>info.parts.some(p=>p.教科===x&&p.回===k))).map(k=>{
         const ps=SUBJ.map(x=>info.parts.find(p=>p.教科===x&&p.回===k)),go=ps.some(p=>live(p));
         return `<div class="ln"><b>${SUBJ.join("と")}を交互に ${k}</b>　<span class="st">${ps.map(p=>p.教科+" "+status(p)).join("／")}</span><br>`+
           (go?`<button class="s go" data-m="${k}" data-h="cont">つづきから</button><button class="s" data-m="${k}" data-h="new">最初から</button>`:`<button class="s go" data-m="${k}" data-h="new">始める</button>`)+`</div>`}).join("")}</div>`:"")+
-      `<div class="card"><b>1教科ずつ</b>${info.parts.map(p=>`<div class="ln"><b>${p.教科} ${p.回}</b>（${p.n}問）　<span class="st">${status(p)}</span><br>`+
+      `<div class="card"><b>1教科ずつ</b>${info.parts.map(p=>p.naoshi&&(p.limit<=0||!p.n)?`<div class="ln"><b>${p.教科} ${p.回}</b>　<span class="st">きょうは15分おわり。つづきは、あしたの最初に出る</span></div>`:`<div class="ln"><b>${p.教科} ${p.回}</b>（${p.n}問${p.naoshi?"・1日15分まで":""}）　<span class="st">${status(p)}</span><br>`+
         (live(p)?`<button class="s go" data-s="${p.教科}" data-k="${p.回}" data-h="cont">つづきから</button><button class="s" data-s="${p.教科}" data-k="${p.回}" data-h="new">最初から</button>`:`<button class="s go" data-s="${p.教科}" data-k="${p.回}" data-h="new">始める</button>${p.前回のヒント?"　前回ヒントを使った "+p.前回のヒント+"問から":""}`)+`</div>`).join("")}</div>`;
     $app.querySelectorAll("button.s[data-g]").forEach(b=>b.onclick=()=>{localStorage.setItem("utsu.grp",b.dataset.g);menu()});
     $app.querySelectorAll("button.s:not([data-g])").forEach(b=>b.onclick=()=>b.dataset.m?startMix(b.dataset.m,b.dataset.h):start(b.dataset.s,b.dataset.k,b.dataset.h));
@@ -151,11 +151,15 @@ function menu(){
 }
 // メニューに出す進み（11/19 パパ: 1周目の進みは、1教科ずつでも交互でも同じものを使う。閉じて開き直しても、つづきから）
 const peekS=p=>JSON.parse(localStorage.getItem(KEY(p))||"null"), live=p=>{const o=peekS(p);return !!(o&&!o.done)};
-function status(p){const o=peekS(p);if(!o)return "まだ";if(o.done)return "おわった";
+function status(p){return status0(p)+(p.共通?`　<small>${p.共通.巡目}巡目・済 ${p.共通.済}／${p.共通.n}（声と共通）</small>`:"")}   // 12/3: 声のモードと共通の進み
+function status0(p){const o=peekS(p);if(!o)return "まだ";if(o.done)return "おわった";
   const c=Object.keys(o.clean).length;return `のこり ${Math.max(p.n-c,0)}問`+(o.phase==="re"?"（出し直しから）":"")}
+let LIM=null;   // 社会の直し（12/6 夜 パパ）: 1日15分まで。{end: 止める時刻}。文の切れ目で止め、入らなかった文を /api/utsu/defer に残す（次の日の頭に出る）
 function start(subj,kai,how="cont"){
   if(how==="new")localStorage.removeItem(KEY({教科:subj,回:kai}));
   api(`/api/utsu/set?subj=${encodeURIComponent(subj)}&kai=${kai}`).then(d=>{
+    if(!d||!d.blocks){menu();return}
+    LIM=d.limit!=null?{end:Date.now()+d.limit*1000}:null;
     D=d;S=resume(d,()=>true);
     if(!S){S=fresh(d);fill()}
     next0();
@@ -170,9 +174,11 @@ function resume(d,ask){   // 途中の進みがあれば続きから。大問の
     old.skip=[];
     if(pend.length){if(old.done){old.done=false;old.phase="re";old.list=pend;old.pos=0;old.hintNow=[]}else old.carry=(old.carry||[]).concat(pend)}
     localStorage.setItem(KEY(d),JSON.stringify(old))}
+  if(same(old,d)&&(old.cs||5)!==d.chunk){   // 区切りの大きさが変わった（12/7 に 5 → 3）: 通った大問は数え直し、とばさない側に寄せる
+    old.chunk=Math.floor(old.chunk*(old.cs||5)/d.chunk);old.cs=d.chunk;localStorage.setItem(KEY(d),JSON.stringify(old))}
   if(!same(old,d)||old.done||!ask())return null;
   const o=old.ids.split(",");d.blocks.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id));return old}
-const fresh=d=>({set:d.set,ids:d.blocks.map(b=>b.id).join(),chunk:0,list:[],pos:0,phase:"main",clean:{},hintNow:[],carry:[],done:false,skip:(d.skip||[]).slice()});
+const fresh=d=>({set:d.set,ids:d.blocks.map(b=>b.id).join(),chunk:0,cs:d.chunk,list:[],pos:0,phase:"main",clean:{},hintNow:[],carry:[],done:false,skip:(d.skip||[]).slice()});
 const use=i=>{MIX.cur=i;D=MIX.ds[i];S=MIX.ss[i];localStorage.setItem(MKEY(),i)};
 function startMix(kai,how="cont"){
   if(how==="new"){SUBJ.forEach(x=>localStorage.removeItem(KEY({教科:x,回:kai})));localStorage.removeItem("utsu."+(TRY?"try.":"")+"mix."+kai)}
@@ -187,7 +193,7 @@ function startMix(kai,how="cont"){
     use(c);next0();
   });
 }
-function turn(){   // 交互: 1セット（大問5つ＋出し直し）がおわった → もう片方の教科へ。もう片方が全部おわっていれば、この教科をつづける
+function turn(){   // 交互: 1セット（大問3つ＋出し直し）がおわった → もう片方の教科へ。もう片方が全部おわっていれば、この教科をつづける
   const a=D.教科,was=S.done,j=MIX.ss.findIndex((s,i)=>i!==MIX.cur&&!s.done);
   if(j<0)return was?finMix():next0();
   use(j);T=null;document.body.classList.remove("ob");
@@ -217,6 +223,8 @@ function next0(){
   if(S.done)return fin();
   const [b,s]=subOf(S.list[S.pos]);
   const tw=S.tw&&S.tw.id===s.id?S.tw:null;   // 問の途中で閉じても、外した回数（ヒントの段）と「出せた」は残す
+  if(LIM&&!tw&&(S.phase==="re"||b.subs[0].id===s.id)&&Date.now()>=LIM.end)return stopToday();
+  if(LIM){S.seen=S.seen||{};S.seen[b.id]=1}
   // おぼえる: 大問の頭に入るとき（初回の列だけ。出し直しには出さない）。前の日までに通した大問（b.通した）と、きょう この進みで通した大問（S.ob）はとばす
   if(obOn()&&S.phase==="main"&&!tw&&b.subs[0].id===s.id&&!b.通した&&!(S.ob&&S.ob[b.id])){T=null;OBV={b,step:"look"};return renderOb()}
   T={b,s,ty:"",wrong:tw?tw.wrong:[],scr:"",t0:Date.now(),done:!!(tw&&tw.done),msg:""};if(!T.done&&ladder().scr)shuffle();render();
@@ -224,6 +232,11 @@ function next0(){
 function obNext(){   // おぼえる → 予告 → 打って出す
   if(!OBV)return;if(OBV.step==="look"){OBV.step="pre";return renderOb()}
   S.ob=S.ob||{};S.ob[OBV.b.id]=1;save();OBV=null;next0()}
+function stopToday(){   // 社会の直し: 15分。入らなかった文（まだ1回も出していない文）を残して止める
+  const rest=D.blocks.filter(b=>!(S.seen&&S.seen[b.id])).map(b=>b.id);
+  S.done=true;save();if(rest.length)api("/api/utsu/defer",{set:S.set,blocks:rest});
+  document.body.classList.remove("ob");
+  $app.innerHTML=`<div class="top"><b>${D.教科} ${D.回}</b></div><div class="ok"><div class="big">きょうはここまで（15分）</div>${rest.length?`のこりの ${rest.length}文は、あしたの最初に出る。`:""}きょうヒントを使った語は、日を空けてもう一度出る。</div><button class="c" onclick="location.reload()">もどる</button>`}
 function fin(){document.body.classList.remove("ob");$app.innerHTML=`<div class="top"><b>${D.教科} ${D.回}</b></div><div class="ok"><div class="big">おわり</div>${total()}問ぜんぶ、ヒントなしで出せた。</div><button class="c" onclick="location.reload()">もどる</button>`}
 // ヒントの段: 0 問いだけ／説明（あれば）／伏字を1つずつ／ばらばら（終わらない）
 function ladder(){
@@ -256,7 +269,7 @@ function render(){
     return x};
   const logs=()=>T.wrong.length?`<div class="log"><div class="t">これまでに打った答え（${T.wrong.length}回）</div>`+T.wrong.map((w,i)=>[w,i]).reverse().map(([w,i])=>
     `<div class="it">${i+1}回目　<b>${esc(w.t)}</b>${w.words.length?" → "+w.words.map(x=>`<b>${esc(uq(x.表記))}</b><small>${x.説明?esc(x.表記[0])+"は、"+esc(x.説明):""}</small>`).join(""):(isNum(T.s)||isSym(T.s)||(T.s.理屈||[]).length?"":"<small>この字で始まる語は、この回の答えには無い</small>")}</div>`).join("")+`</div>`:"";
-  h+=`<div class="q"><img src="${imgOf(b.id)}" alt="問題"></div><div class="rt">答えの欄（青いわくが、いま答える所）</div><div class="rows">`+b.subs.map(x=>{
+  h+=(b.img===false?`<div class="q"><b>${esc(b.題)}</b>　の直し。文の青いわくに入る語を打つ</div>`:`<div class="q"><img src="${imgOf(b.id)}" alt="問題"></div>`)+`<div class="rt">答えの欄（青いわくが、いま答える所）</div><div class="rows">`+b.subs.map(x=>{
     const lb=`<div class="l">${esc(lab(b,x))}</div>`;
     const shown=S.clean[x.id]||(!re&&S.list.indexOf(x.id)<S.pos&&S.list.includes(x.id));
     if(x===s&&T.done)return `<div class="row ok1">${lb}<div class="a">${s.文?`<div class="bun">${bun(b,s)}</div>`:""}<div class="big">○ ${full(s)}${isNum(s)||isSym(s)?"":` <small>${esc(s.順不同&&fvOf(s)?s.読み[s.表記.indexOf(fvOf(s))]:s.読み.join("・"))}</small>`}</div><div class="rule">${g.n===0?"ヒントなしで出せた":g.n+"回はずして出せた。あとで、ヒントなしでもう一度出る"}</div><button class="c" id="nx">次へ（Enter）</button></div></div>`;
