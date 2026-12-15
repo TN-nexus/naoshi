@@ -39,6 +39,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans",
 .look{font-size:16px;margin-top:8px}
 .box.ok{background:var(--okbg)}
 .box.ng{background:var(--ngbg)}
+.box.miss{background:#fff6dc;border-left:5px solid #d99a00}
+.box.miss .ml{font-weight:800;color:#8a5a00;font-size:15px;margin-top:4px}
+.box.miss .mt{margin:2px 0 6px;white-space:pre-line}
 .box .big{font-size:24px;font-weight:800}
 .box.ok .big{color:var(--ok)} .box.ng .big{color:var(--ng)}
 .yoshiri{font-size:15px;color:var(--sub);margin-top:6px}
@@ -175,7 +178,7 @@ function list() {
       <span class="n">${esc(q.no)}</span>
       <span class="a">てみ回答: ${mineAns(q)}${tail}${q.suji ? `<span class="wtag">${q.suji.mode === "講評" ? "講評" : q.suji.mode === "見直し" ? "○ → 筋" : "筋"}</span>` : ""}${q.why ? `<span class="wtag">${q.first.ok ? "○ → なぜ" : "なぜ"}</span>` : ""}
         ${q.first.ok && q.note ? `<div class="note"><b>ひとこと</b>　${esc(q.note)}</div>` : ""}
-        ${open && q.explain ? `<details><summary>解説</summary>${esc(q.explain)}${yoshiri(q)}</details>` : ""}
+        ${open && q.explain ? `<details><summary>解説</summary>${esc(splitMiss(q.explain).body)}${yoshiri(q)}${!q.first.ok ? missBox(q.explain) : ""}</details>` : ""}
       </span>
     </div>`;
   }).join("");
@@ -325,19 +328,39 @@ function mark(label, val, ok) {
   addWork(`<div class="mine">${label}<b style="color:${ok ? "var(--ok)" : "var(--ng)"}">${esc(val)}</b>　${ok ? "○" : "×"}</div>`);
 }
 
+// ミスの種類と内容（2026-12-16 パパ）。採点が explain の末尾に「ミスの種類：…」「ミスの内容：…」の行で持たせる（GAS は変えない）。
+// 出すのは×を自分で直して○になったときだけ。鍵で開いた・なぜの流れでは出さない（解説の本文からは外す）
+function splitMiss(t) {
+  const body = [];
+  let kind = "", nai = "";
+  String(t || "").split("\n").forEach(l => {
+    const m = l.match(/^ミスの(種類|内容)[:：]\s*(.*)$/);
+    if (!m) body.push(l); else if (m[1] === "種類") kind = m[2]; else nai = m[2];
+  });
+  return { body: body.join("\n").trim(), kind, nai };
+}
+function missBox(explain) {
+  const m = splitMiss(explain);
+  if (!m.kind && !m.nai) return "";
+  return `<div class="box miss">
+      ${m.kind ? `<div class="ml">ミスの種類</div><div class="mt">${esc(m.kind)}</div>` : ""}
+      ${m.nai ? `<div class="ml">ミスの内容</div><div class="mt">${esc(m.nai)}</div>` : ""}
+    </div>`;
+}
+
 // 正解・解説・予シリ・図の箱。head は大きい字の1行（鍵の流れと なぜ の流れで共用）
-function revealBox(r, head) {
+function revealBox(r, head, showMiss) {
   const im = r.image || r.revealImage, note = r.imageNote || r.revealImageNote;
   return `
     <div class="box ok">
       <div class="big">${head}</div>
-      <div>${esc(r.explain)}</div>
+      <div>${esc(splitMiss(r.explain).body)}</div>
       ${r.yoshiri ? `<div class="yoshiri">📖 ${esc(r.yoshiri)}</div>` : ""}
       ${im ? `<img class="img" src="${esc(im)}" alt="">` : note ? `<div class="imgslot">${esc(note)}</div>` : ""}
-    </div>`;
+    </div>${showMiss ? missBox(r.explain) : ""}`;
 }
 function opened(r) {
-  addWork(revealBox(r, r.ok ? "正解" : "🔑 開いた　正解: " + esc(r.answer)));
+  addWork(revealBox(r, r.ok ? "正解" : "🔑 開いた　正解: " + esc(r.answer), r.ok && !r.keyOk));
   showNext();
 }
 
